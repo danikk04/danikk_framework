@@ -10,7 +10,6 @@ source = files(
 	'zip.cpp',
 	'filestream.cpp',
 	'line_getter.cpp',
-	'localization.cpp',
 	'main.cpp',
 	'math.cpp',
 	'memory.cpp',

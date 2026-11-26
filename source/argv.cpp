@@ -1,5 +1,4 @@
 #include <danikk_framework/argv.h>
-#include <danikk_framework/localization.h>
 #include <danikk_framework/log.h>
 #include <danikk_framework/cstring_functions.h>
 #include <danikk_framework/thread.h>
@@ -25,7 +24,7 @@ namespace danikk_framework
 		{
 			if(remaining_argv == 0)
 			{
-				logFatal(localization("call_argv_init"));
+				logFatal("Call danikk_framework::argv::init.");
 				abort();
 			}
 		}

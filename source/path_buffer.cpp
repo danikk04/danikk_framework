@@ -6,7 +6,6 @@
 #include <danikk_framework/cmd.h>
 #include <danikk_framework/string.h>
 #include <danikk_framework/cstring_functions.h>
-#include <danikk_framework/localization.h>
 
 #ifdef IS_LINUX
 	//#include <unistd.h>
@@ -292,12 +291,6 @@ namespace danikk_framework
     {
     	if(executable_directory_request)
     	{
-        	/*if(*executablePath == '\0')
-        	{
-        		cerr << localization("error/call_argv_init");
-        		abort();
-        	}*/
-
 			#if IS_LINUX
     			executable_directory_buffer.initEmpty();
 				size_t size = readlink("/proc/self/exe", executable_directory_buffer.data(), executable_directory_buffer.capacity());

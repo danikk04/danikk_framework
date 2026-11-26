@@ -8,7 +8,6 @@
 #include <danikk_framework/number.h>
 #include <danikk_framework/format.h>
 #include <danikk_framework/log.h>
-#include <danikk_framework/localization.h>
 
 #include <cstdio>
 #include <csignal>
@@ -67,7 +66,7 @@ namespace danikk_framework
 
 			if constexpr(IS_DEBUG)
 			{
-				formatLogDebug("% : %", localization("exec_cmd"), command_buffer);
+				formatLogDebug("Executing console command: %", command_buffer);
 			}
 
 			output.clear();
@@ -90,7 +89,7 @@ namespace danikk_framework
 		{
 			if constexpr(IS_DEBUG)
 			{
-				formatLogDebug("% : %", localization("exec_cmd"), command);
+				formatLogDebug("Executing console command: %", command);
 			}
 
 			return system(command.c_string());
@@ -105,7 +104,7 @@ namespace danikk_framework
 
 			if constexpr(IS_DEBUG)
 			{
-				formatLogDebug("% : %", localization("exec_cmd"), command_buffer);
+				formatLogDebug("Executing console command: %", command_buffer);
 			}
 
 			return system(command_buffer.c_string());

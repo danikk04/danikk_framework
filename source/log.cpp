@@ -1,7 +1,6 @@
 #include <danikk_framework/log.h>
 #include <danikk_framework/filesystem.h>
 #include <danikk_framework/datetime.h>
-#include <danikk_framework/localization.h>
 #include <danikk_framework/static_string.h>
 #include <danikk_framework/number.h>
 #include <danikk_framework/thread.h>

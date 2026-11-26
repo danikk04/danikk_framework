@@ -1,5 +1,4 @@
 #include <danikk_framework/string.h>
-#include <danikk_framework/localization.h>
 #include <danikk_framework/array.h>
 #include <danikk_framework/cstring_functions.h>
 #include <danikk_framework/number.h>

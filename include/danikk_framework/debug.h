@@ -1,6 +1,5 @@
 #pragma once
 #include <danikk_framework/danikk_framework.h>
-#include <danikk_framework/localization.h>
 #include <chrono>
 #include <cfloat>
 #include <algorithm>
@@ -47,9 +46,9 @@ namespace danikk_framework
 
         averageTime /= n;
 
-		cout << localization("debug_max_time") << maxTime << endl;
-		cout << localization("debug_min_time") << minTime << endl;
-		cout << localization("debug_average_time") << averageTime << endl;
+		cout << "max time: " << maxTime << endl;
+		cout << "min time: " << minTime << endl;
+		cout << "average time: " << averageTime << endl;
 	}
 }
 
