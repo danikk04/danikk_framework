@@ -1,15 +1,12 @@
 #pragma once
 
 #include <condition_variable>
-#include <deque>
 #include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <thread>
-#include <type_traits>
 #include <utility>
-#include <vector>
 
 #include <danikk_framework/array.h>
 #include <danikk_framework/assert.h>
@@ -23,6 +20,9 @@ namespace danikk_framework
 {
 	extern thread_local const char* thread_label;
 	extern thread_local bool is_main_thread;
+
+	void initializeTaskPool(size_t worker_count);
+	void shutdownTaskPool();
 
 	class Thread : private std::thread
 	{
@@ -61,28 +61,6 @@ namespace danikk_framework
 		bool locked();
 	};
 
-	/*class CycleThread : private Thread
-	{
-	public:
-		template<typename call_t, typename... args_t> void start(call_t&& call, args_t&&... args)
-		{
-			threadEnable(*static_cast<Thread*>(this));
-			class CycleWrapper
-			{
-				void start(CycleThread& self, call_t&& call, args_t&&... args)
-				{
-					while(!self.cancellation_request)
-					{
-						call(args...);
-					}
-				}
-			};
-			*static_cast<thread*>(this) = std::thread(CycleWrapper::start, *this, call, args...);
-		}
-
-		~CycleThread();
-	};*/
-
 	class Task
 	{
 	private:
@@ -104,7 +82,7 @@ namespace danikk_framework
 		std::shared_ptr<State> state;
 
 		void execute() const noexcept;
-		friend class ThreadPool;
+		friend class TaskExecutor;
 
 	public:
 		/** @brief Creates an already-completed, empty task handle. */
@@ -113,45 +91,12 @@ namespace danikk_framework
 		explicit Task(std::function<void()> function);
 		/** @brief Adapts a C-style callback; the pointed argument must outlive the task. */
 		Task(call_function_t call, void* arg);
+		/** @brief Schedules this task on the framework-wide worker pool. */
+		void run() const;
 		/** @brief Returns whether execution has completed. */
 		bool isEnd() const;
 		/** @brief Waits for completion and rethrows any exception raised by the callable. */
 		void waitFor() const;
-	};
-
-	/** @brief Fixed worker-thread pool that executes submitted tasks and drains on shutdown. */
-	class ThreadPool
-	{
-		std::mutex mutex;
-		std::condition_variable task_available;
-		std::deque<Task> queued_tasks;
-		std::vector<std::thread> workers;
-		size_t configured_worker_count = 0;
-		bool stopping = false;
-
-		void runWorker();
-
-	public:
-		/** @brief Creates an empty pool without starting worker threads. */
-		ThreadPool() = default;
-		~ThreadPool();
-		ThreadPool(const ThreadPool&) = delete;
-		ThreadPool& operator=(const ThreadPool&) = delete;
-
-		/** @brief Schedules a task and returns a handle that can be waited on or copied. */
-		Task submit(Task task);
-		template<typename callable_t,
-			typename = std::enable_if_t<!std::is_same_v<std::remove_cvref_t<callable_t>, Task>>>
-		Task submit(callable_t&& callable)
-		{
-			return submit(Task(std::function<void()>(std::forward<callable_t>(callable))));
-		}
-		/** @brief Waits for queued work to finish, then joins every worker. */
-		void shutdown();
-		/** @brief Starts the requested number of worker threads; zero leaves the pool without workers. */
-		void initialize(size_t worker_count);
-		/** @brief Number of worker threads created by this pool. */
-		size_t workerCount() const { return configured_worker_count; }
 	};
 
 	class MutexUser
