@@ -1,5 +1,6 @@
 #pragma once
 
+#include <bit>
 #include <cassert>
 #include <type_traits>
 #include <utility>
@@ -123,6 +124,27 @@ namespace danikk_framework
 			const size_t word_index = index / bits_per_occupied_word;
 			const uint64 bit = uint64(1) << (index % bits_per_occupied_word);
 			return (occupied_data[word_index] & bit) != 0;
+		}
+
+		/** @brief Returns the first occupied index at or after start, or invalid_index. */
+		size_t findOccupiedFrom(size_t start) const
+		{
+			if(start >= data.size())
+			{
+				return invalid_index;
+			}
+
+			size_t word_index = start / bits_per_occupied_word;
+			uint64 word = occupied_data[word_index] & (~uint64(0) << (start % bits_per_occupied_word));
+			while(word == 0)
+			{
+				if(++word_index == occupied_data.size())
+				{
+					return invalid_index;
+				}
+				word = occupied_data[word_index];
+			}
+			return word_index * bits_per_occupied_word + std::countr_zero(word);
 		}
 
 		/** @brief Returns an active slot by ID, or null for an empty or invalid ID. */
