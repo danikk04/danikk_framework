@@ -15,7 +15,6 @@ source = files(
 	'memory.cpp',
 	'memory_buffer.cpp',
 	'new_delete_redefine.cpp',
-	'path_buffer.cpp',
 	'profiler.cpp',
 	'random.cpp',
 	'trace.cpp',

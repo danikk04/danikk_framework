@@ -23,23 +23,23 @@ namespace danikk_framework
 		{
 			log_config.log_to_file = true;
 		}
-		PathBuffer logsdir;
-		logsdir.getExecutableDirectory();
+		String logsdir = getExecutableDirectory();
 		if(log_config.log_to_file)
 		{
 			if(log_config.log_to_dir)
 			{
-				logsdir.pushDirectory("logs");
+				logsdir += "logs/";
 				if(!exitsFile(logsdir))
 				{
 					createDirectory(logsdir);
 				}
 				DateTimeString str = DateTime::local().getString();
-				logsdir.setFileName(str.c_string(), "txt");
+				logsdir += str.c_string();
+				logsdir += ".txt";
 			}
 			else
 			{
-				logsdir.setFileName("log.txt");
+				logsdir += "log.txt";
 			}
 			log_file.open(logsdir);
 		}

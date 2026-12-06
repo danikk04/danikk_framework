@@ -5,8 +5,6 @@
 
 namespace danikk_framework
 {
-	extern const char* executablePath;
-
 	namespace argv
 	{
 		static size_t remaining_argv = 0;
@@ -15,7 +13,6 @@ namespace danikk_framework
 		void init(int argc,char** argv)
 		{
 			thread_label = "MAIN";
-			executablePath = *argv;
 			remaining_argv = argc - 1;
 			current_argv = argv + 1;
 		}

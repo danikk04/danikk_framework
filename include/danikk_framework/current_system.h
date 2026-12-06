@@ -13,3 +13,12 @@
 #else
 	#define IS_32BIT 1
 #endif
+
+namespace danikk_framework
+{
+	#ifdef IS_LINUX
+		constexpr char pathSlash = '/';
+	#elif IS_WINDOWS
+		constexpr char pathSlash = '\\';
+	#endif
+}

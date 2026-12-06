@@ -5,10 +5,8 @@
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_framework/filestream.h>
 #include <danikk_framework/number.h>
-#include <danikk_framework/path_buffer.h>
 #include <danikk_framework/static_string.h>
 #include <danikk_framework/string.h>
-#include <danikk_framework/current_system.h>
 #include <danikk_framework/errno.h>
 #include <danikk_framework/memory.h>
 
@@ -26,6 +24,18 @@
 
 namespace danikk_framework
 {
+	/** @brief Returns the current working directory in a process-wide String with a trailing slash. */
+	const String& getcwd();
+	/** @brief Returns the user's desktop directory in a cached process-wide String. */
+	const String& getDesktopDirectory();
+	/** @brief Returns the executable directory in a cached process-wide String. */
+	const String& getExecutableDirectory();
+	String combinePath(const String& directory, const String& path);
+	String getParentPath(const String& path);
+	bool resolvePath(const String& path, String& resolved_path);
+	bool isSymbolicLink(const String& path);
+	bool createDirectories(const String& path);
+
 	template<class pathT> void readLines(const pathT& path, DynamicArray<String>& output)
 	{
         FileReader reader;
