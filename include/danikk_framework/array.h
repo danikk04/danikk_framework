@@ -140,7 +140,17 @@ namespace danikk_framework
 		inline void resize(size_t new_size)
 		{
 			assert(new_size <= m_capacity);
-			while(m_size > new_size) resetElement(--m_size);
+			while(m_size > new_size)
+			{
+				const size_t index = m_size - 1;
+				if(index >= m_capacity)
+				{
+					assert(index < m_capacity);
+					return;
+				}
+				resetElement(index);
+				m_size = index;
+			}
 			while(m_size < new_size) ++m_size;
 		}
 
