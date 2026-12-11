@@ -3,6 +3,10 @@
 #include<danikk_framework/danikk_framework.h>
 #include<danikk_framework/config.h>
 
+#include <cmath>
+#include <limits>
+#include <cstdio>
+
 namespace danikk_framework
 {
 	template <class value_type,int32 precision> class Decimal
@@ -28,6 +32,11 @@ namespace danikk_framework
 			return Decimal(integer * precision);
 		}
 
+		static constexpr Decimal fromDouble(double v)
+		{
+			return Decimal(static_cast<value_type>(std::round(v * precision)));
+		}
+
 		constexpr value_type raw() const
 		{
 			return value;
@@ -38,9 +47,29 @@ namespace danikk_framework
 			return value / precision;
 		}
 
+		constexpr double toDouble() const
+		{
+			return static_cast<double>(value) / precision;
+		}
+
 		constexpr float toFloat() const
 		{
-			return static_cast<float>(value) / precision;
+			return static_cast<float>(toDouble());
+		}
+
+		constexpr value_type maxRaw() const
+		{
+			return std::numeric_limits<value_type>::max();
+		}
+
+		constexpr bool valid() const
+		{
+			return value >= 0 && value <= maxRaw();
+		}
+
+		constexpr Decimal abs() const
+		{
+			return Decimal(static_cast<value_type>(value < 0 ? -value : value));
 		}
 
 		constexpr Decimal operator+(Decimal other) const
@@ -94,5 +123,31 @@ namespace danikk_framework
 		{
 			return value > other.value;
 		}
+
+		constexpr bool operator<=(Decimal other) const
+		{
+			return value <= other.value;
+		}
+
+		constexpr bool operator>=(Decimal other) const
+		{
+			return value >= other.value;
+		}
 	};
+
+	template <class value_type, int32 precision, class char_t, class traits_t>
+	inline std::basic_ostream<char_t, traits_t>&
+	operator<<(std::basic_ostream<char_t, traits_t>& out,
+		   const Decimal<value_type, precision>& d)
+	{
+		const auto whole = d.value / precision;
+		auto frac = static_cast<value_type>(std::abs(d.value % precision));
+		const auto dec_digits = static_cast<int>(std::log10(static_cast<double>(precision)));
+		char buf[64];
+		std::snprintf(buf, sizeof(buf), "%lld.%0*d",
+			      static_cast<long long>(whole), dec_digits,
+			      static_cast<int>(frac));
+		out << buf;
+		return out;
+	}
 }
