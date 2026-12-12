@@ -21,6 +21,7 @@ source = files(
 	'thread.cpp',
 	'string.cpp',
 	'log.cpp',
+	'tui.cpp',
 )
 
 if gumbo_dep.found()

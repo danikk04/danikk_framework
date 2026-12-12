@@ -5,80 +5,55 @@
 
 namespace danikk_framework
 {
-	namespace argv
+	Argv& getArgv()
 	{
-		static size_t remaining_argv = 0;
-		static char** current_argv;
+		static Argv instance;
+		return instance;
+	}
 
-		void init(int argc,char** argv)
+	void Argv::init(int argc, char** argv)
+	{
+		thread_label = "MAIN";
+		remaining_argv_ = argc - 1;
+		current_argv_ = argv + 1;
+	}
+
+	void Argv::checkInit()
+	{
+		if (remaining_argv_ == 0)
 		{
-			thread_label = "MAIN";
-			remaining_argv = argc - 1;
-			current_argv = argv + 1;
+			logFatal("Call danikk_framework::argv::init.");
+			abort();
 		}
+	}
 
-		void checkInit()
+	char* Argv::next()
+	{
+		checkInit();
+		char* result = *current_argv_;
+		remaining_argv_--;
+		current_argv_++;
+		return result;
+	}
+
+	size_t Argv::remaining() const
+	{
+		return remaining_argv_;
+	}
+
+	void Argv::log()
+	{
+		char** cur = current_argv_;
+		char** end = current_argv_ + remaining_argv_;
+		if (!startLogInfo())
 		{
-			if(remaining_argv == 0)
-			{
-				logFatal("Call danikk_framework::argv::init.");
-				abort();
-			}
+			return;
 		}
-
-		char* next()
+		while (cur < end)
 		{
-			checkInit();
-			char* result = *current_argv;
-			remaining_argv--;
-			current_argv++;
-			return result;
+			log_buffer << *cur << ' ';
+			cur++;
 		}
-
-		size_t remaining()
-		{
-			return remaining_argv;
-		}
-
-		/*void toConfig(Config& cnf)
-		{
-			if(remaining() > 0)
-			{
-				logInfo("argv to config:");
-			}
-			while(remaining() > 0)
-			{
-				char* current_arg = next();
-				if(strstartswith(current_arg, "--"))
-				{
-					const char* flag_name = current_arg + 2;
-					cnf.set(flag_name, (const char*)"1");
-					formatLogInfo("key:% value:1", flag_name);
-				}
-				else if(strstartswith(current_arg, "-"))
-				{
-					const char* flag_name = current_arg + 1;
-					const char* value = next();
-					cnf.set(flag_name, value);
-					formatLogInfo("key:% value:%", flag_name, value);
-				}
-			}
-		}*/
-
-		void log()
-		{
-			char** cur = current_argv;
-			char** end = current_argv + remaining_argv;
-			if(!startLogInfo())
-			{
-				return;
-			}
-			while(cur < end)
-			{
-				log_buffer << *cur << ' ';
-				cur++;
-			}
-			endLog();
-		}
+		endLog();
 	}
 }
