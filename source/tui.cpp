@@ -14,7 +14,7 @@ namespace danikk_framework
 {
 	namespace
 	{
-		struct Termios old_termios;
+		struct termios old_termios_;
 		bool termios_set = false;
 
 		void setupTerminal()
@@ -22,7 +22,7 @@ namespace danikk_framework
 			if (termios_set) return;
 			struct termios term;
 			tcgetattr(STDIN_FILENO, &term);
-			old_termios = term;
+			old_termios_ = term;
 			term.c_lflag &= ~(ICANON | ECHO);
 			term.c_cc[VMIN] = 0;
 			term.c_cc[VTIME] = 0;
@@ -33,7 +33,7 @@ namespace danikk_framework
 		void restoreTerminal()
 		{
 			if (!termios_set) return;
-			tcsetattr(STDIN_FILENO, TCSANOW, &old_termios);
+			tcsetattr(STDIN_FILENO, TCSANOW, &old_termios_);
 			termios_set = false;
 		}
 
@@ -49,11 +49,6 @@ namespace danikk_framework
 			width = 80;
 			height = 24;
 			return -1;
-		}
-
-		void drawCursor(int x, int y)
-		{
-			printf("\033[%d;%dH", y + 1, x + 1);
 		}
 	}
 
@@ -91,7 +86,7 @@ namespace danikk_framework
 	void Terminal::print(int x, int y, const char* text)
 	{
 		if (!buffer_ || !text) return;
-		int len = cstring::strlen(text);
+		int len = static_cast<int>(std::strlen(text));
 		for (int i = 0; i < len; i++)
 		{
 			int col = x + i;
@@ -109,11 +104,28 @@ namespace danikk_framework
 		buffer_[y * width_ + x] = cell;
 	}
 
+	void Terminal::printColored(int x, int y, const char* text, uint16 fg, uint16 bg)
+	{
+		if (!buffer_ || !text) return;
+		int len = static_cast<int>(std::strlen(text));
+		for (int i = 0; i < len; i++)
+		{
+			int col = x + i;
+			if (col < 0 || col >= width_) continue;
+			int row = y;
+			if (row < 0 || row >= height_) continue;
+			buffer_[row * width_ + col].ch = static_cast<uint16>(text[i]);
+			buffer_[row * width_ + col].fg = fg;
+			buffer_[row * width_ + col].bg = bg;
+		}
+	}
+
 	void Terminal::present()
 	{
 		if (!buffer_) return;
-		int cursorX = 0;
-		int cursorY = 0;
+
+		uint16 cur_fg = 0;
+		uint16 cur_bg = 0;
 
 		for (int row = 0; row < height_; row++)
 		{
@@ -127,10 +139,25 @@ namespace danikk_framework
 				}
 				else
 				{
+					if (cell.fg != cur_fg || cell.bg != cur_bg)
+					{
+						if (cell.fg == 0 && cell.bg == 0)
+						{
+							printf("\033[0m");
+						}
+						else
+						{
+							printf("\033[%d;%dm", cell.fg, cell.bg + 10);
+						}
+						cur_fg = cell.fg;
+						cur_bg = cell.bg;
+					}
 					printf("%c", static_cast<char>(cell.ch));
 				}
 			}
-			printf("\033[K");
+			printf("\033[0m\033[K");
+			cur_fg = 0;
+			cur_bg = 0;
 		}
 		fflush(stdout);
 	}

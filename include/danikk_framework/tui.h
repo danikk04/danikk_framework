@@ -6,6 +6,19 @@
 
 namespace danikk_framework
 {
+	// Цвета (ANSI foreground: 30-37, background: 40-47)
+	namespace colors
+	{
+		constexpr uint16 BLACK = 0;
+		constexpr uint16 RED = 1;
+		constexpr uint16 GREEN = 2;
+		constexpr uint16 YELLOW = 3;
+		constexpr uint16 BLUE = 4;
+		constexpr uint16 MAGENTA = 5;
+		constexpr uint16 CYAN = 6;
+		constexpr uint16 WHITE = 7;
+	}
+
 	// Ячейка терминала
 	struct Cell
 	{
@@ -41,6 +54,7 @@ namespace danikk_framework
 		void clear();
 		void print(int x, int y, const char* text);
 		void printCell(int x, int y, const Cell& cell);
+		void printColored(int x, int y, const char* text, uint16 fg, uint16 bg);
 		void present();
 
 		Event pollEvent();
