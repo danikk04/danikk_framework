@@ -38,6 +38,13 @@ namespace danikk_framework
 		static constexpr int32 fractionalDigits = fractional_digits;
 		static constexpr value_type scale = calculateScale();
 
+		struct Format
+		{
+			// Number of fractional digits to render, clamped to the stored precision.
+			int32 fractionalDigits = fractional_digits;
+			bool trimTrailingZeros = false;
+		};
+
 	private:
 		using signed_wide_type = std::conditional_t<
 			(sizeof(value_type) >= 8),
@@ -244,21 +251,21 @@ namespace danikk_framework
 			return fromRaw(static_cast<value_type>(magnitude));
 		}
 
-		constexpr bool add(const Decimal& other, Decimal& result) const
+		constexpr bool tryAdd(const Decimal& other, Decimal& result) const
 		{
 			const wide_type sum = static_cast<wide_type>(value)
 				+ static_cast<wide_type>(other.value);
 			return assignWide(sum, result);
 		}
 
-		constexpr bool subtract(const Decimal& other, Decimal& result) const
+		constexpr bool trySubtract(const Decimal& other, Decimal& result) const
 		{
 			const wide_type difference = static_cast<wide_type>(value)
 				- static_cast<wide_type>(other.value);
 			return assignWide(difference, result);
 		}
 
-		constexpr bool multiply(const Decimal& other, Decimal& result) const
+		constexpr bool tryMultiply(const Decimal& other, Decimal& result) const
 		{
 			const wide_type numerator = static_cast<wide_type>(value)
 				* static_cast<wide_type>(other.value);
@@ -268,14 +275,14 @@ namespace danikk_framework
 			return assignWide(rounded, result);
 		}
 
-		constexpr bool multiplyInteger(value_type multiplier, Decimal& result) const
+		constexpr bool tryMultiplyInteger(value_type multiplier, Decimal& result) const
 		{
 			const wide_type scaled = static_cast<wide_type>(value)
 				* static_cast<wide_type>(multiplier);
 			return assignWide(scaled, result);
 		}
 
-		constexpr bool divide(const Decimal& other, Decimal& result) const
+		constexpr bool tryDivide(const Decimal& other, Decimal& result) const
 		{
 			if (other.value == 0)
 			{
@@ -290,7 +297,7 @@ namespace danikk_framework
 			return assignWide(rounded, result);
 		}
 
-		constexpr bool divideInteger(value_type divisor, Decimal& result) const
+		constexpr bool tryDivideInteger(value_type divisor, Decimal& result) const
 		{
 			if (divisor == 0)
 			{
@@ -304,7 +311,7 @@ namespace danikk_framework
 		}
 
 		template<class percentage_value_type, int32 percentage_fractional_digits, class percentage_tag>
-		static constexpr bool percentageOf(
+		static constexpr bool tryPercentageOf(
 			const Decimal<percentage_value_type, percentage_fractional_digits, percentage_tag>& percentage,
 			const Decimal& value,
 			Decimal& result)
@@ -325,7 +332,7 @@ namespace danikk_framework
 		constexpr Decimal operator+(Decimal other) const
 		{
 			Decimal result;
-			if (!add(other, result))
+			if (!tryAdd(other, result))
 			{
 				return invalid();
 			}
@@ -335,7 +342,7 @@ namespace danikk_framework
 		constexpr Decimal operator-(Decimal other) const
 		{
 			Decimal result;
-			if (!subtract(other, result))
+			if (!trySubtract(other, result))
 			{
 				return invalid();
 			}
@@ -345,7 +352,7 @@ namespace danikk_framework
 		constexpr Decimal operator*(const Decimal& other) const
 		{
 			Decimal result;
-			if (!multiply(other, result))
+			if (!tryMultiply(other, result))
 			{
 				return invalid();
 			}
@@ -355,7 +362,7 @@ namespace danikk_framework
 		constexpr Decimal operator*(value_type multiplier) const
 		{
 			Decimal result;
-			if (!multiplyInteger(multiplier, result))
+			if (!tryMultiplyInteger(multiplier, result))
 			{
 				return invalid();
 			}
@@ -365,7 +372,7 @@ namespace danikk_framework
 		constexpr Decimal operator/(const Decimal& other) const
 		{
 			Decimal result;
-			if (!divide(other, result))
+			if (!tryDivide(other, result))
 			{
 				return invalid();
 			}
@@ -375,7 +382,7 @@ namespace danikk_framework
 		constexpr Decimal operator/(value_type divisor) const
 		{
 			Decimal result;
-			if (!divideInteger(divisor, result))
+			if (!tryDivideInteger(divisor, result))
 			{
 				return invalid();
 			}
@@ -385,7 +392,7 @@ namespace danikk_framework
 		constexpr Decimal& operator+=(const Decimal& other)
 		{
 			Decimal result;
-			if (!add(other, result))
+			if (!tryAdd(other, result))
 			{
 				*this = invalid();
 			}
@@ -399,7 +406,7 @@ namespace danikk_framework
 		constexpr Decimal& operator-=(const Decimal& other)
 		{
 			Decimal result;
-			if (!subtract(other, result))
+			if (!trySubtract(other, result))
 			{
 				*this = invalid();
 			}
@@ -551,16 +558,38 @@ namespace danikk_framework
 			return true;
 		}
 
-		String toString() const
+		String toString(const Format& format = {}) const
 		{
-			const unsigned_wide_type unsignedScale = static_cast<unsigned_wide_type>(scale);
-			const bool negative = isNegative();
+			int32 outputFractionalDigits = format.fractionalDigits;
+			if (outputFractionalDigits < 0)
+			{
+				outputFractionalDigits = 0;
+			}
+			else if (outputFractionalDigits > fractional_digits)
+			{
+				outputFractionalDigits = fractional_digits;
+			}
+
 			const wide_type rawValue = static_cast<wide_type>(value);
-			const unsigned_wide_type magnitude = negative
+			const bool rawNegative = isNegative();
+			const unsigned_wide_type magnitude = rawNegative
 				? static_cast<unsigned_wide_type>(-rawValue)
 				: static_cast<unsigned_wide_type>(rawValue);
-			const unsigned_wide_type whole = magnitude / unsignedScale;
-			unsigned_wide_type fraction = magnitude % unsignedScale;
+
+			const unsigned_wide_type sourceScale =
+				static_cast<unsigned_wide_type>(scale);
+			unsigned_wide_type outputScale = 1;
+			for (int32 index = 0; index < outputFractionalDigits; index++)
+			{
+				outputScale *= 10;
+			}
+
+			const unsigned_wide_type dropScale = sourceScale / outputScale;
+			const unsigned_wide_type roundedMagnitude =
+				(magnitude + dropScale / 2) / dropScale;
+			const bool negative = rawNegative && roundedMagnitude != 0;
+			const unsigned_wide_type whole = roundedMagnitude / outputScale;
+			unsigned_wide_type fraction = roundedMagnitude % outputScale;
 
 			String result;
 			if (negative)
@@ -569,25 +598,37 @@ namespace danikk_framework
 			}
 
 			result += numberToString(static_cast<uint64>(whole));
-			if constexpr (fractional_digits == 0)
+			if (outputFractionalDigits == 0)
 			{
 				return result;
 			}
-			else
+
+			char fractionText[fractional_digits > 0 ? fractional_digits : 1];
+			unsigned_wide_type divisor = outputScale / 10;
+			for (int32 index = 0; index < outputFractionalDigits; index++)
+			{
+				const uint64 digit = static_cast<uint64>(fraction / divisor);
+				fractionText[index] = static_cast<char>('0' + digit);
+				fraction %= divisor;
+				divisor /= 10;
+			}
+
+			int32 visibleFractionalDigits = outputFractionalDigits;
+			if (format.trimTrailingZeros)
+			{
+				while (visibleFractionalDigits > 0
+					&& fractionText[visibleFractionalDigits - 1] == '0')
+				{
+					visibleFractionalDigits--;
+				}
+			}
+
+			if (visibleFractionalDigits > 0)
 			{
 				result += '.';
-				char fractionText[fractional_digits > 0 ? fractional_digits : 1];
-				unsigned_wide_type divisor = unsignedScale / 10;
-				for (int32 index = 0; index < fractional_digits; index++)
-				{
-					const uint64 digit = static_cast<uint64>(fraction / divisor);
-					fractionText[index] = static_cast<char>('0' + digit);
-					fraction %= divisor;
-					divisor /= 10;
-				}
-				result.appendData(fractionText, fractional_digits);
-				return result;
+				result.appendData(fractionText, visibleFractionalDigits);
 			}
+			return result;
 		}
 	};
 
